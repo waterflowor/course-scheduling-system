@@ -1,6 +1,6 @@
 <template>
   <el-container>
-    <el-aside width="100px">
+    <el-aside v-if="scheduler" width="128px">
       <el-menu
         router
         @select="handleSelect">
@@ -16,6 +16,7 @@
 </template>
 
 <script>
+import { campus } from '@/api/campus'
 
 export default {
   name: 'Main',
@@ -23,7 +24,9 @@ export default {
   },
   data () {
     return {
+      scheduler: false,
       navData: [
+        { code: '00', path: '/campus', name: '教务工作台' },
         {
           code: '01',
           path: '/course-scheduling',
@@ -64,8 +67,20 @@ export default {
     }
   },
   methods: {
+    loadUser () {
+      campus('get', 'session/me').then(user => {
+        this.scheduler = user.role === 'SCHEDULER'
+      }).catch(() => { this.scheduler = false })
+    },
     handleSelect (key, keyPath) {
     }
+  },
+  created () {
+    this.loadUser()
+    this.$root.$on('campus-session', this.loadUser)
+  },
+  beforeDestroy () {
+    this.$root.$off('campus-session', this.loadUser)
   }
 }
 </script>

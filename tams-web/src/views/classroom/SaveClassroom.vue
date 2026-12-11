@@ -8,6 +8,15 @@
       <el-form-item label="名称" prop="name">
         <el-input v-model="form.name" class="tams-form-item"></el-input>
       </el-form-item>
+      <el-form-item label="教室编号" prop="code">
+        <el-input v-model="form.code" class="tams-form-item"></el-input>
+      </el-form-item>
+      <el-form-item label="座位数" prop="capacity">
+        <el-input-number v-model="form.capacity" :min="0" :precision="0" class="tams-form-item"></el-input-number>
+      </el-form-item>
+      <el-form-item label="教室类型" prop="roomType">
+        <el-input v-model="form.roomType" class="tams-form-item"></el-input>
+      </el-form-item>
     </el-form>
     <div slot="footer" class="dialog-footer">
       <el-button @click="close">取消</el-button>

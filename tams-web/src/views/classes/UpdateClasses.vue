@@ -8,6 +8,15 @@
       <el-form-item label="名称" prop="name">
         <el-input v-model="form.name" class="tams-form-item"></el-input>
       </el-form-item>
+      <el-form-item label="学院" prop="college">
+        <el-input v-model="form.college" class="tams-form-item"></el-input>
+      </el-form-item>
+      <el-form-item label="专业" prop="major">
+        <el-input v-model="form.major" class="tams-form-item"></el-input>
+      </el-form-item>
+      <el-form-item label="班级人数" prop="studentCount">
+        <el-input-number v-model="form.studentCount" :min="0" :precision="0" class="tams-form-item"></el-input-number>
+      </el-form-item>
     </el-form>
     <div slot="footer" class="dialog-footer">
       <el-button @click="close">取消</el-button>

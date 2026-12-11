@@ -12,10 +12,16 @@ public class ClassroomDO {
     @TableId(value = "id", type = IdType.AUTO)
     private Long id;
 
+    private String code;
+
     /**
      * 名称
      */
     private String name;
+
+    private Integer capacity;
+
+    private String roomType;
 
     /**
      * 停启用状态

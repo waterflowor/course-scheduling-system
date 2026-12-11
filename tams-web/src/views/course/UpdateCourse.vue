@@ -8,6 +8,9 @@
       <el-form-item label="名称" prop="name">
         <el-input v-model="form.name" class="tams-form-item"></el-input>
       </el-form-item>
+      <el-form-item label="课程总学时" prop="totalHours">
+        <el-input-number v-model="form.totalHours" :min="0.1" :precision="1" class="tams-form-item"></el-input-number>
+      </el-form-item>
       <el-form-item label="课程时长" prop="duration">
         <el-input-number v-model="form.duration" :step="$consts.COURSE_DURATION_STEP_MINUTE" :min="0" :max="360" class="tams-form-item"></el-input-number>
       </el-form-item>

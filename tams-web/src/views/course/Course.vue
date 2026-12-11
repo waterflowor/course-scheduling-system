@@ -19,6 +19,7 @@
       <el-table stripe border :data="data.records">
         <el-table-column type="index" label="序号" width="50"></el-table-column>
         <el-table-column prop="name" label="名称" width="200"></el-table-column>
+        <el-table-column prop="totalHours" label="课程总学时"></el-table-column>
         <el-table-column prop="duration" label="时长" width="100"></el-table-column>
         <el-table-column prop="content" label="内容" width="100"></el-table-column>
         <el-table-column label="背景颜色">

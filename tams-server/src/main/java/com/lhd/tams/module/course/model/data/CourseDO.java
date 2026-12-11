@@ -27,6 +27,8 @@ public class CourseDO {
      */
     private Integer duration;
 
+    private java.math.BigDecimal totalHours;
+
     /**
      * 内容
      */

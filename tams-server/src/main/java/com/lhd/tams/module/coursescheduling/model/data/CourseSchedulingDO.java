@@ -14,6 +14,8 @@ public class CourseSchedulingDO {
 
     @TableId(value = "id", type = IdType.AUTO)
     private Long id;
+    private Long batchId;
+    private String status;
 
     /**
      * 教室id

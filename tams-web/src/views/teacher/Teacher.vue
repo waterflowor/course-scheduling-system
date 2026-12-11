@@ -18,6 +18,8 @@
       <el-table stripe border :data="data.records">
         <el-table-column type="index" label="序号" width="50"></el-table-column>
         <el-table-column prop="name" label="姓名"></el-table-column>
+        <el-table-column prop="college" label="学院"></el-table-column>
+        <el-table-column prop="title" label="职称"></el-table-column>
         <el-table-column
           fixed="right"
           label="操作"

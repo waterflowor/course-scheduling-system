@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.lhd.tams.common.consts.EnableStateEnum;
+import com.lhd.tams.common.exception.BusinessException;
 import com.lhd.tams.module.classroom.dao.ClassroomMapper;
 import com.lhd.tams.module.classroom.model.convert.AbstractClassroomConverter;
 import com.lhd.tams.module.classroom.model.data.ClassroomDO;
@@ -16,6 +17,7 @@ import com.lhd.tams.module.classroom.service.ClassroomService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class ClassroomServiceImpl extends ServiceImpl<ClassroomMapper, ClassroomDO> implements ClassroomService {
@@ -60,6 +62,7 @@ public class ClassroomServiceImpl extends ServiceImpl<ClassroomMapper, Classroom
 
     @Override
     public boolean saveCourse(ClassroomSaveDTO saveDTO) {
+        saveDTO.setCode(normalizeCode(saveDTO.getCode()));
 
         ClassroomDO dataObj = AbstractClassroomConverter.INSTANCE.saveDto2DO(saveDTO);
 
@@ -68,6 +71,13 @@ public class ClassroomServiceImpl extends ServiceImpl<ClassroomMapper, Classroom
 
     @Override
     public boolean updateCourseById(Long id, ClassroomSaveDTO saveDTO) {
+        ClassroomDO existing = getById(id);
+        if (existing == null) return false;
+        String code = normalizeCode(saveDTO.getCode());
+        if (existing.getCode() != null && code != null && !Objects.equals(existing.getCode(), code)) {
+            throw new BusinessException("教室编号录入后不能修改");
+        }
+        saveDTO.setCode(code);
 
         ClassroomDO dataObj = AbstractClassroomConverter.INSTANCE.saveDto2DO(saveDTO);
         dataObj.setId(id);
@@ -83,5 +93,9 @@ public class ClassroomServiceImpl extends ServiceImpl<ClassroomMapper, Classroom
         dataObj.setEnableState(enableState);
 
         return updateById(dataObj);
+    }
+
+    private String normalizeCode(String value) {
+        return value == null || value.trim().isEmpty() ? null : value.trim();
     }
 }

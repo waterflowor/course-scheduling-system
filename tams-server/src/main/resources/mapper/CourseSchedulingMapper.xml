@@ -18,7 +18,7 @@
         left join t_course course on cs.course_id = course.id
         left join t_teacher teacher on cs.teacher_id = teacher.id
         left join t_classes classes on cs.classes_id = classes.id
-        where 1=1
+        where cs.status != 'VOID'
         <if test="ew.sqlSegment != ''">
             and ${ew.sqlSegment}
         </if>
@@ -32,13 +32,13 @@
         left join t_course course on cs.course_id = course.id
         left join t_teacher teacher on cs.teacher_id = teacher.id
         left join t_classes classes on cs.classes_id = classes.id
-        where cs.id = #{id}
+        where cs.id = #{id} and cs.status != 'VOID'
     </select>
 
     <select id="selectCourseSchedulingCourseCount" resultType="map">
         select date, count(id) count
         from t_course_scheduling
-        where 1=1
+        where status != 'VOID'
         <if test="ew.sqlSegment != ''">
             and ${ew.sqlSegment}
         </if>
@@ -47,7 +47,7 @@
     <select id="selectTimePeriodByDateRange" resultType="string">
         select concat(date_format(attend_time, '%H:%i'), '-', date_format(finish_time, '%H:%i')) time
         from t_course_scheduling
-        where date in
+        where status = 'PUBLISHED' and date in
         <foreach item="item" collection="dateList" separator="," open="(" close=")">
             #{item}
         </foreach>
@@ -70,7 +70,7 @@
                  left join t_course course on cs.course_id = course.id
                  left join t_teacher teacher on cs.teacher_id = teacher.id
                  left join t_classes classes on cs.classes_id = classes.id
-        where date between #{startDate} and #{endDate}
+        where cs.status = 'PUBLISHED' and date between #{startDate} and #{endDate}
         <if test="classroomId != null">
             and cs.classroom_id = #{classroomId}
         </if>
@@ -81,6 +81,7 @@
         select teacher.id, teacher.name, count(cs.id) count
         from t_teacher teacher
         left join t_course_scheduling cs on teacher.id = cs.teacher_id
+            and cs.status = 'PUBLISHED'
             and cs.date between #{startDate} and #{endDate}
         group by teacher.id, teacher.name
         order by count desc;
@@ -91,6 +92,7 @@
         select classes.id,classes.name, count(cs.id) count
         from t_classes classes
                  left join t_course_scheduling cs on classes.id = cs.classes_id
+            and cs.status = 'PUBLISHED'
             and cs.date between #{startDate} and #{endDate}
         group by classes.id, classes.name
         order by count desc;
@@ -100,6 +102,7 @@
         select course.id, course.name, course.background_color color, count(cs.id) count
         from t_course course
         left join t_course_scheduling cs on course.id = cs.course_id
+            and cs.status = 'PUBLISHED'
             and cs.date between #{startDate} and #{endDate}
         group by course.id, course.name
         order by count desc;

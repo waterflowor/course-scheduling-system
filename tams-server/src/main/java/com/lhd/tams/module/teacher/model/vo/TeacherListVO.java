@@ -14,6 +14,12 @@ public class TeacherListVO {
     @ApiModelProperty(value = "姓名")
     private String name;
 
+    @ApiModelProperty(value = "所属学院")
+    private String college;
+
+    @ApiModelProperty(value = "职称")
+    private String title;
+
     @ApiModelProperty(value = "停启用状态")
     private Integer enableState;
 }

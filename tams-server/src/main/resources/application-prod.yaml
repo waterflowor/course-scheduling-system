@@ -2,10 +2,10 @@
 spring:
   datasource:
     druid:
-      url: jdbc:mysql://localhost:3306/tams?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone = GMT%2B8
+      url: ${TAMS_DB_URL:jdbc:mysql://localhost:3306/tams?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai}
 
-      username: root
-      password: 123456
+      username: ${TAMS_DB_USER:root}
+      password: ${TAMS_DB_PASSWORD:123456}
       initial-size: 1
       min-idle: 1
       max-active: 20

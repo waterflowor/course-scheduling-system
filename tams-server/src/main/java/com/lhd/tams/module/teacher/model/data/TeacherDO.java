@@ -17,6 +17,10 @@ public class TeacherDO {
      */
     private String name;
 
+    private String college;
+
+    private String title;
+
     /**
      * 停启用状态
      */

@@ -19,6 +19,9 @@
       <el-table stripe border :data="data.records">
         <el-table-column type="index" label="序号" width="50"></el-table-column>
         <el-table-column prop="name" label="名称"></el-table-column>
+        <el-table-column prop="code" label="教室编号"></el-table-column>
+        <el-table-column prop="capacity" label="座位数"></el-table-column>
+        <el-table-column prop="roomType" label="教室类型"></el-table-column>
         <el-table-column
             fixed="right"
             label="操作"

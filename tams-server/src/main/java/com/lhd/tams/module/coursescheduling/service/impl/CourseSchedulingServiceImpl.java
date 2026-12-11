@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.lhd.tams.common.consts.ErrorCodeEnum;
 import com.lhd.tams.common.exception.BusinessException;
+import com.lhd.tams.module.campus.CampusSchedules;
 import com.lhd.tams.module.coursescheduling.dao.CourseSchedulingMapper;
 import com.lhd.tams.module.coursescheduling.model.convert.AbstractCourseSchedulingConverter;
 import com.lhd.tams.module.coursescheduling.model.data.CourseSchedulingDO;
@@ -18,6 +19,7 @@ import com.lhd.tams.module.coursescheduling.service.CourseSchedulingService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -27,6 +29,12 @@ import java.util.*;
 @Slf4j
 @Service
 public class CourseSchedulingServiceImpl extends ServiceImpl<CourseSchedulingMapper, CourseSchedulingDO> implements CourseSchedulingService {
+
+    private final CampusSchedules campusSchedules;
+
+    public CourseSchedulingServiceImpl(CampusSchedules campusSchedules) {
+        this.campusSchedules = campusSchedules;
+    }
 
     @Override
     public List<CourseSchedulingListVO> listCourseScheduling(CourseSchedulingQuery query) {
@@ -88,7 +96,9 @@ public class CourseSchedulingServiceImpl extends ServiceImpl<CourseSchedulingMap
     }
 
     @Override
+    @Transactional
     public boolean saveCourseScheduling(CourseSchedulingSaveDTO saveDTO) {
+        campusSchedules.lock();
 
         check(null, saveDTO.getClassroomId(), saveDTO.getTeacherId(), saveDTO.getClassesId(),saveDTO.getDate(), saveDTO.getAttendTime(), saveDTO.getFinishTime());
 
@@ -98,7 +108,10 @@ public class CourseSchedulingServiceImpl extends ServiceImpl<CourseSchedulingMap
     }
 
     @Override
+    @Transactional
     public void batchSaveCourseScheduling(CourseSchedulingBatchSaveDTO saveDTO) {
+        campusSchedules.lock();
+        validateDuration(saveDTO.getAttendTime(), saveDTO.getFinishTime());
 
         List<Integer> weekList = saveDTO.getWeekList();
         LocalDate startDate = saveDTO.getStartDate();
@@ -111,6 +124,9 @@ public class CourseSchedulingServiceImpl extends ServiceImpl<CourseSchedulingMap
             startDate = startDate.plusDays(1);
         }
 
+        if (dateList.isEmpty()) {
+            throw new BusinessException("日期范围内没有匹配的上课日期");
+        }
         List<CourseSchedulingListVO> voList = baseMapper.selectCourseSchedulingList(Wrappers.<CourseSchedulingDO>query()
                 .eq("cs.classroom_id",saveDTO.getClassroomId())
                 .in("cs.date", dateList)
@@ -165,9 +181,11 @@ public class CourseSchedulingServiceImpl extends ServiceImpl<CourseSchedulingMap
     }
 
     @Override
+    @Transactional
     public boolean updateCourseSchedulingTimeById(Long id, CourseSchedulingTimeUpdateDTO updateDTO) {
 
-        CourseSchedulingDO detailDO = getById(id);
+        campusSchedules.lock();
+        CourseSchedulingDO detailDO = legacyDraft(id);
         check(id, detailDO.getClassroomId(), detailDO.getTeacherId(), detailDO.getClassesId(),updateDTO.getDate(), updateDTO.getAttendTime(), updateDTO.getFinishTime());
 
         CourseSchedulingDO dataObj = AbstractCourseSchedulingConverter.INSTANCE.timeUpdateDto2DO(updateDTO);
@@ -177,7 +195,10 @@ public class CourseSchedulingServiceImpl extends ServiceImpl<CourseSchedulingMap
     }
 
     @Override
+    @Transactional
     public boolean updateCourseSchedulingById(Long id, CourseSchedulingSaveDTO saveDTO) {
+        campusSchedules.lock();
+        legacyDraft(id);
 
         check(id, saveDTO.getClassroomId(), saveDTO.getTeacherId(), saveDTO.getClassesId(),saveDTO.getDate(), saveDTO.getAttendTime(), saveDTO.getFinishTime());
 
@@ -188,17 +209,27 @@ public class CourseSchedulingServiceImpl extends ServiceImpl<CourseSchedulingMap
     }
 
     @Override
+    @Transactional
     public boolean removeCourseSchedulingById(Long id) {
+        campusSchedules.lock();
+        legacyDraft(id);
         return removeById(id);
     }
 
     @Override
+    @Transactional
     public void removeCourseSchedulingByIdList(List<Long> idList) {
+        if (idList.isEmpty()) {
+            return;
+        }
+        campusSchedules.lock();
+        idList.forEach(this::legacyDraft);
         remove(Wrappers.<CourseSchedulingDO>lambdaUpdate()
                 .in(CourseSchedulingDO::getId, idList));
     }
 
     private void check(Long id, Long classroomId, Long teacherId, Long classesId, LocalDate date, LocalTime attendTime, LocalTime finishTime) {
+        validateDuration(attendTime, finishTime);
 
         List<CourseSchedulingListVO> classroomVoList = baseMapper.selectCourseSchedulingList(Wrappers.<CourseSchedulingDO>query()
                 .ne(id != null, "cs.id", id)
@@ -246,27 +277,25 @@ public class CourseSchedulingServiceImpl extends ServiceImpl<CourseSchedulingMap
         }
     }
 
-    private Integer calcMinute(LocalTime time) {
-        return time.getHour() * 60 + time.getMinute();
+    private CourseSchedulingDO legacyDraft(Long id) {
+        CourseSchedulingDO row = getById(id);
+        if (row == null || row.getBatchId() != null || !"DRAFT".equals(row.getStatus())) {
+            throw new BusinessException("请到排课批次调整草案，已发布记录须通过调课审批变更");
+        }
+        return row;
     }
 
-    private boolean isBetween(LocalTime time, LocalTime destTime1, LocalTime destTime2) {
-        Integer minute = calcMinute(time);
-        return calcMinute(destTime1) < minute && minute < calcMinute(destTime2);
+    private void validateDuration(LocalTime start, LocalTime finish) {
+        java.time.Duration duration = java.time.Duration.between(start, finish);
+        if (duration.compareTo(java.time.Duration.ofMinutes(1)) < 0 || duration.compareTo(java.time.Duration.ofMinutes(240)) > 0) {
+            throw new BusinessException("课时时长须在 1—240 分钟以内");
+        }
     }
 
-    /**
-     * 新增时间范围跨度较小，在现有时间范围内
-     *     新增时间是否在已有课程的时间段，在则冲突
-     * 新增时间范围跨度较大大，包含现有时间段
-     *     现有时间是否在新增时间范围内，在则冲突
-     * 时间完全相等
-     */
     private boolean isTimeConflict(LocalTime attendTime1, LocalTime finishTime1, LocalTime attendTime2, LocalTime finishTime2) {
-        return isBetween(attendTime1, attendTime2, finishTime2)
-                || isBetween(finishTime1, attendTime2, finishTime2)
-                || isBetween(attendTime2, attendTime1, finishTime1)
-                || isBetween(finishTime2, attendTime1, finishTime1)
-                || (attendTime1.equals(attendTime2) && finishTime1.equals(finishTime2));
+        if (attendTime2 == null || finishTime2 == null) {
+            throw new BusinessException("已有课表数据不完整，请先修正时间");
+        }
+        return attendTime1.isBefore(finishTime2) && attendTime2.isBefore(finishTime1);
     }
 }

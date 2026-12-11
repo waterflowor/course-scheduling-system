@@ -7,9 +7,13 @@ Vue.use(VueRouter)
 const routes = [
   {
     path: '/',
-    redirect: '/course-scheduling',
+    redirect: '/campus',
     component: Main,
     children: [
+      {
+        path: '/campus',
+        component: () => import('@/views/campus/CampusWorkspace.vue')
+      },
       {
         path: '/course-scheduling',
         component: () => import('@/views/course-scheduling/CourseScheduling.vue')

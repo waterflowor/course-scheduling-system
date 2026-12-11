@@ -21,6 +21,12 @@ public class ClassesDO {
      */
     private String name;
 
+    private String college;
+
+    private String major;
+
+    private Integer studentCount;
+
     /**
      * 停启用状态
      */

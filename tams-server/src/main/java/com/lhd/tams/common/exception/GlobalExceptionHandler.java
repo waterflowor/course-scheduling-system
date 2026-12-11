@@ -5,6 +5,8 @@ import com.lhd.tams.common.model.ApiResult;
 import com.lhd.tams.common.util.ResponseEntityUtils;
 import com.mysql.cj.jdbc.exceptions.MysqlDataTruncation;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
@@ -84,7 +86,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiResult<?>> handle(DataIntegrityViolationException e) {
 
-        if (((MysqlDataTruncation) e.getCause()).getErrorCode() == 1406) {
+        if (e.getCause() instanceof MysqlDataTruncation && ((MysqlDataTruncation) e.getCause()).getErrorCode() == 1406) {
             return ResponseEntityUtils.internalServerError(ErrorCodeEnum.DB_DATA_TOO_LONG, e);
         }
 
@@ -111,6 +113,16 @@ public class GlobalExceptionHandler {
      * @param e
      * @return
      */
+    @ExceptionHandler(DuplicateKeyException.class)
+    public ResponseEntity<ApiResult<?>> handle(DuplicateKeyException e) {
+        return ResponseEntityUtils.badRequest("编号或记录已存在");
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ApiResult<?>> handle(ResponseStatusException e) {
+        return ResponseEntity.status(e.getStatus()).body(new ApiResult<>(e.getReason()));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResult<?>> handle(Exception e) {
         return ResponseEntityUtils.internalServerError(ErrorCodeEnum.UNKNOWN_ERROR, e);

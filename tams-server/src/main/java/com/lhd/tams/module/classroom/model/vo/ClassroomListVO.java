@@ -11,8 +11,17 @@ public class ClassroomListVO {
     @ApiModelProperty(value = "id")
     private Long id;
 
+    @ApiModelProperty(value = "教室编号")
+    private String code;
+
     @ApiModelProperty(value = "名称")
     private String name;
+
+    @ApiModelProperty(value = "座位数")
+    private Integer capacity;
+
+    @ApiModelProperty(value = "教室类型")
+    private String roomType;
 
     @ApiModelProperty(value = "停启用状态")
     private Integer enableState;

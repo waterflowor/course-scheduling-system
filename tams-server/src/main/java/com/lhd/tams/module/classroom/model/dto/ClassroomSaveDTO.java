@@ -8,6 +8,15 @@ import lombok.Data;
 @Data
 public class ClassroomSaveDTO {
 
+    @ApiModelProperty(value = "教室编号")
+    private String code;
+
     @ApiModelProperty(value = "名称")
     private String name;
+
+    @ApiModelProperty(value = "座位数")
+    private Integer capacity;
+
+    @ApiModelProperty(value = "教室类型")
+    private String roomType;
 }
